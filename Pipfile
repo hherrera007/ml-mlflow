@@ -1,0 +1,29 @@
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[packages]
+mlflow = ">=3.1,<4"
+scikit-learn = ">=1.6,<2"
+pandas = ">=2.2,<3"
+fastapi = ">=0.115,<1"
+uvicorn = ">=0.34,<1"
+
+[dev-packages]
+pytest = ">=8,<10"
+httpx = ">=0.28,<1"
+
+[requires]
+python_version = "3.12"
+
+[scripts]
+prepare-data = "python -m src.prepare_data"
+train-cluster = "python -m src.clustering.train_cluster"
+predict-clusters = "python -m src.clustering.predict"
+train-iris = "python -m src.train_iris"
+predict = "python -m src.predict"
+promote = "python -m src.promote"
+api = "uvicorn src.api:app --host 127.0.0.1 --port 8000"
+ui = "mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000"
+test = "python -m pytest -q"

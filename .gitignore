@@ -1,0 +1,71 @@
+# Entornos virtuales: se reconstruyen con Pipfile y Pipfile.lock.
+.venv/
+venv/
+env/
+.python-version
+
+# Cachés y archivos compilados de Python.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Resultados locales de MLflow y archivos de modelos entrenados.
+/mlruns/
+/mlartifacts/
+/artifacts/
+/models/
+*.pkl
+*.pickle
+*.joblib
+*.skops
+*.onnx
+
+# Bases de datos locales y archivos auxiliares de SQLite.
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Variables de entorno y credenciales; conservar la plantilla sin secretos.
+.env
+.env.*
+!.env.example
+.aws/
+.ssh/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Configuración local de editores.
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Logs, cobertura y archivos de construcción.
+*.log
+/logs/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Archivos generados por Windows, macOS y Linux.
+Thumbs.db
+Desktop.ini
+.DS_Store
+._*
+.directory
+
+# Se versionan: código, tests, CSV educativos, documentación,
+# .env.example, Pipfile y Pipfile.lock.
