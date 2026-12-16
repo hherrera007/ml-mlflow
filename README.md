@@ -302,6 +302,16 @@ pipenv run predict --model-name iris-classifier
 
 ## 9. Segundo modelo: clustering con Wine
 
+Para comparar las cuatro cantidades de grupos predefinidas (2, 3, 4 y 5) en un solo comando:
+
+```text
+pipenv run train-cluster --model-name wine-kmeans --all-clusters
+```
+
+Esta opción compara **cantidades de grupos de K-Means**, no algoritmos distintos. Todos los intentos usan el mismo CSV, semilla y partición. Cada candidato aprobado crea una versión en `wine-kmeans`; el alias champion no se cambia automáticamente. La consola muestra silueta, inercia, versión y un resumen de registrados, rechazados o errores. Si un intento se rechaza o falla, se continúa con los siguientes y al final el comando devuelve código de salida 1; si todos se registran, devuelve 0.
+
+En MLflow, los runs se llaman `kmeans-k2`, `kmeans-k3`, etc. El informe `registration.json` y las etiquetas `registration_status`/`registration_reason` explican los registros o rechazos por calidad. Si no se puede calcular silueta, el informe contiene `silhouette_test=null`; un fallo técnico anterior puede impedir generar el informe. `--all-clusters` y `--clusters` son alternativas: no se pueden combinar en el mismo comando. Sin ninguna de ellas se entrena únicamente con 3 grupos.
+
 Wine es un dataset distinto: contiene medidas químicas de vinos, no flores. K-Means es un algoritmo de **clustering**, no de regresión. Agrupa observaciones similares sin aprender de `target` ni de `target_name`. La regresión logística del primer ejemplo, pese a su nombre, realiza clasificación.
 
 ```text

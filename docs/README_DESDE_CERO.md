@@ -223,6 +223,14 @@ pipenv run predict-clusters --model-name wine-kmeans
 
 Para comparar distintas cantidades de grupos:
 
+Puedes ejecutar todos los valores predefinidos (2, 3, 4 y 5) juntos:
+
+```text
+pipenv run train-cluster --model-name wine-kmeans --all-clusters
+```
+
+Se conserva K-Means como método. Cada intento tiene su propio run y, si pasa el mínimo, su versión. El resumen muestra silueta, inercia y estado; continúa tras rechazos o errores y no cambia champion. No combines `--all-clusters` con `--clusters`. También puedes ejecutar cantidades individuales:
+
 ```text
 pipenv run train-cluster --model-name wine-kmeans --clusters 2
 pipenv run train-cluster --model-name wine-kmeans --clusters 4

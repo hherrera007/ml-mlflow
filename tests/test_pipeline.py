@@ -9,7 +9,9 @@ from src.api import app
 from src.predict import load_registered_model, predict
 from src.promote import promote
 from src.train_iris import METHODS, QualityGateRejected, build_pipeline, train, train_all
-from src.clustering.train_cluster import train as train_clusters
+from src.clustering.train_cluster import (
+    CLUSTER_COUNTS, ClusteringRejected, train as train_clusters, train_all_clusters,
+)
 from src.clustering.predict import predict_clusters
 from src.data import IRIS_CSV, WINE_CSV, FEATURES, WINE_FEATURES, read_dataset
 
@@ -142,3 +144,46 @@ def test_train_all_continues_after_rejections_and_errors(monkeypatch, caplog):
     assert results[2]["reason"] == "fallo de almacenamiento"
     assert results[2]["model_name"] == "iris-clase"
     assert "fallo de almacenamiento" in caplog.text
+
+
+def test_all_clusters_registered_with_same_data(tmp_path, monkeypatch):
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{(tmp_path / 'all-wine.db').as_posix()}")
+    monkeypatch.setattr("src.clustering.train_cluster.ROOT", tmp_path)
+    results = train_all_clusters(model_name="wine-comparacion")
+    assert [row["clusters"] for row in results] == list(CLUSTER_COUNTS)
+    assert all(row["registration_status"] == "registered" for row in results)
+    client = MlflowClient()
+    assert len(client.search_model_versions("name='wine-comparacion'")) == 4
+    assert not client.get_registered_model("wine-comparacion").aliases
+    hashes = set()
+    for result in results:
+        run = client.get_run(result["run_id"])
+        assert run.data.params["clusters"] == str(result["clusters"])
+        assert run.data.params["seed"] == "42"
+        hashes.add(run.data.tags["dataset_sha256"])
+        assert result["silhouette_test"] == run.data.metrics["silhouette_test"]
+        assert result["inertia_train"] == run.data.metrics["inertia_train"]
+        report = json.loads(Path(client.download_artifacts(result["run_id"], "registration.json")).read_text())
+        assert report == result
+    assert len(hashes) == 1
+
+
+def test_all_clusters_continues_after_rejections_and_errors(monkeypatch, caplog):
+    attempted = []
+
+    def fake_train(clusters, seed, min_silhouette, data_path, model_name):
+        attempted.append((clusters, seed, min_silhouette, data_path, model_name))
+        if clusters == 3:
+            raise ClusteringRejected({"clusters": clusters, "registration_status": "rejected",
+                                      "reason": "silueta insuficiente"})
+        if clusters == 4:
+            raise RuntimeError("fallo de almacenamiento Wine")
+        return {"clusters": clusters, "registration_status": "registered", "version": "1"}
+
+    monkeypatch.setattr("src.clustering.train_cluster.train", fake_train)
+    results = train_all_clusters(seed=7, min_silhouette=0.2, data_path="wine.csv", model_name="wine-clase")
+    assert [row[0] for row in attempted] == list(CLUSTER_COUNTS)
+    assert all(row[1:] == (7, 0.2, "wine.csv", "wine-clase") for row in attempted)
+    assert [row["registration_status"] for row in results] == ["registered", "rejected", "error", "registered"]
+    assert results[2]["reason"] == "fallo de almacenamiento Wine"
+    assert "fallo de almacenamiento Wine" in caplog.text

@@ -26,7 +26,7 @@ En **Experiments**, abre una ejecución para consultar su detalle. Los nombres e
 
 | Campo | Significado |
 |---|---|
-| Nombre de ejecución | En Iris muestra el método, por ejemplo `knn`. En Wine MLflow puede generar un nombre automáticamente. No es un identificador único. |
+| Nombre de ejecución | En Iris muestra el método, por ejemplo `knn`. En Wine indica la cantidad de grupos, por ejemplo `kmeans-k3`. No es un identificador único. |
 | Experiment ID | Identificador interno de la carpeta lógica del experimento. |
 | Run ID / `run_id` | Identificador único del entrenamiento; permite relacionar sus métricas con el modelo generado. |
 | Start time | Momento en que empezó el entrenamiento. |
@@ -173,8 +173,8 @@ Wine no utiliza `target` ni `target_name` para entrenar ni para calcular silueta
 | `task=clustering` | Anotación del tipo de tarea en Wine. |
 | `quality_gate=passed` | Superó la barrera configurada: accuracy mínima en Iris o silueta mínima en Wine. |
 | `quality_gate=failed` | No superó la barrera o no fue posible calcular silueta con los grupos obtenidos. |
-| `registration_status` | En Iris, `registered` si creó una versión o `rejected` si quedó fuera por accuracy insuficiente. Un fallo técnico anterior puede no generar esta etiqueta. |
-| `registration_reason` | En Iris, motivo del rechazo por la barrera de calidad. |
+| `registration_status` | `registered` si creó una versión o `rejected` si quedó fuera por la barrera de calidad (incluye silueta no calculable en Wine). Un fallo técnico anterior puede no generar esta etiqueta. |
+| `registration_reason` | Motivo del rechazo por la barrera de calidad de Iris o Wine. |
 
 Si el programa falla antes de llegar a la evaluación, puede no existir la etiqueta quality_gate. Una barrera superada no equivale a ser el mejor candidato ni garantiza rendimiento real en producción.
 
@@ -186,7 +186,7 @@ MLflow también puede crear etiquetas propias para el nombre de ejecución, usua
 |---|---|
 | `data/iris.csv` o `data/wine.csv` dentro del run | Copia del CSV exacto usado para entrenar. La ruta del artefacto es distinta de la carpeta de datos del proyecto. |
 | `split.json` | En Iris, índices de las filas usadas en entrenamiento y evaluación; sirve para comprobar comparaciones. No se genera para Wine actualmente. |
-| `registration.json` | En Iris, informe con método, Run ID, métricas, estado de registro y versión; si se rechaza, contiene el motivo y `version=null`. Se genera al aprobar o rechazar por accuracy; un fallo técnico anterior puede impedir crearlo. |
+| `registration.json` | Informe con método en Iris o cantidad de clusters en Wine, Run ID, métricas, estado y versión. Si se rechaza, contiene el motivo y `version=null`; si no se pudo calcular silueta, esa métrica es null. Un fallo técnico anterior puede impedir crearlo. |
 | `schema.json` | Nombres de las entradas y clases de Iris, o nombre de la salida `cluster_id` de Wine. |
 | Modelo o Logged Model | Pipeline completo con el preprocesamiento y el algoritmo ajustado. En MLflow 3 puede aparecer en una sección de modelos de la ejecución, con identificador propio. |
 | Firma o signature | Esquema de nombres y tipos de entrada y salida del modelo. |

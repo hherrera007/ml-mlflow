@@ -84,7 +84,7 @@ def build_pipeline(method, c=1.0, seed=42):
     return Pipeline([("scaler", scaler), ("classifier", classifiers[method])])
 
 
-def train(c=1.0, seed=42, min_accuracy=0.9, data_path=IRIS_CSV, method="logistic-regression", model_name=MODEL_NAME):
+def train(c=1.0, seed=42, min_accuracy=0.91, data_path=IRIS_CSV, method="logistic-regression", model_name=MODEL_NAME):
     """Ejecutar el ciclo desde el CSV hasta una versión candidata registrada.
 
     min_accuracy es el mínimo aceptado, no una puntuación prometida. Si no se
@@ -214,7 +214,7 @@ if __name__ == "__main__":
     selection.add_argument("--all-methods", action="store_true", help="Entrenar los cinco métodos y resumir sus registros o rechazos.")
     parser.add_argument("--c", type=float, default=1.0, help="Regularización para logistic-regression y svm; no se utiliza en los demás.")
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--min-accuracy", type=float, default=0.9)
+    parser.add_argument("--min-accuracy", type=float, default=0.91)
     parser.add_argument("--data", default=str(IRIS_CSV), help="Ruta al CSV de Iris.")
     args = parser.parse_args()
     if args.all_methods:
