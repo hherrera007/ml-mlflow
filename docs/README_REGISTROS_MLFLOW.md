@@ -233,12 +233,56 @@ Usa los números reales que veas en tu registro. La API Iris carga el alias al a
 
 Con la configuración local predeterminada, `mlflow.db` guarda los registros y métricas, y `artifacts/` guarda archivos y modelos. SQLite es una base de datos contenida en un archivo: no es un CSV que debas abrir o editar a mano. Conserva ambos para mantener el historial y reutilizar modelos. Si configuras otra URI, la ubicación puede cambiar.
 
-Los resultados batch se guardan por separado en `outputs/wine/`: no se suben a Git ni se eliminan al reiniciar el historial. Una predicción Wine exporta `cluster_id` junto con todas las columnas originales, pero no crea un nuevo run ni mide por sí sola la calidad real del agrupamiento.
+Los resultados batch se guardan por separado en `outputs/wine/`: no se suben a Git ni se eliminan al reiniciar el historial. Una predicción Wine exporta `cluster_id` junto con todas las columnas originales y crea un run de tiempos en wine-inference. Estos tiempos no miden por sí solos la calidad real del agrupamiento.
 
 ```text
 pipenv run ui
 ```
 
-Abre <http://127.0.0.1:5000>. En **Experiments** compara ejecuciones del mismo experimento; en **Models** consulta versiones y alias. La interfaz muestra lo que el código registra. Este proyecto aún no registra latencia por petición, deriva de datos ni accuracy real en producción.
+Abre <http://127.0.0.1:5000>. En **Experiments** compara ejecuciones del mismo experimento; en **Models** consulta versiones y alias. La interfaz muestra lo que el código registra. La latencia de inferencia está implementada; la deriva de datos y la accuracy real en producción todavía no.
+
+## 11. Métricas automáticas de inferencia
+
+Son métricas del MLflow local: no requieren una suscripción. Están separadas del entrenamiento y no crean versiones de modelos ni cambian champion.
+
+### Iris: experimento iris-inference
+
+Cada arranque de API crea un run con model_name y model_version. Solo los POST /predict aumentan sus contadores; esto incluye el formulario HTML. Cada petición aporta un paso de la curva y el registro se realiza en segundo plano después de enviar la respuesta. Reinicia la API para cargar esta funcionalidad y actualiza la página de MLflow para ver nuevas muestras.
+
+| Métrica | Qué significa |
+|---|---|
+| `requests_total` | Total de peticiones al endpoint de predicción desde el arranque. |
+| `successes_total` | Peticiones con estado HTTP menor que 400. |
+| `errors_total` | Peticiones con estado HTTP 400 o superior, incluidas entradas inválidas. No son errores de especie predicha. |
+| `error_rate` | errors_total / requests_total; fracción entre 0 y 1. |
+| `http_status` | Estado HTTP de la petición del paso actual. |
+| `inferences_total` | Cantidad de ejecuciones de la función de predicción completadas. Una entrada rechazada por validación no aporta una inferencia. |
+| `inference_latency_ms` | Tiempo de la función predict de Iris: construcción de tabla, pipeline y traducción a especie. No es solo el estimador final. |
+| `inference_latency_avg_ms` | Promedio de esas inferencias desde el arranque del proceso. |
+| `inference_latency_min_ms` / `inference_latency_max_ms` | Menor y mayor tiempo de inferencia desde el arranque. |
+| `inference_latency_p95_last1000_ms` | Percentil 95 de las últimas 1000 inferencias completadas, o de todas si hay menos. |
+| `api_latency_ms` | Tiempo de procesamiento de una petición dentro del servidor hasta obtener la respuesta, incluidas validación e inferencia cuando corresponden. Excluye red, navegador, frontend y escritura de métricas. |
+| `api_latency_avg_ms` | Promedio de procesamiento de todas las peticiones observadas desde el arranque, incluidos errores. |
+| `api_latency_min_ms` / `api_latency_max_ms` | Menor y mayor tiempo de procesamiento del servidor. |
+| `api_latency_p95_last1000_ms` | Percentil 95 de las últimas 1000 peticiones, o de todas si hay menos. |
+
+Un milisegundo es una milésima de segundo. P95 se calcula por rango más cercano: el 95 % de muestras de la ventana tarda ese tiempo o menos. No es el máximo ni una garantía para futuras peticiones. Los primeros usos pueden ser más lentos y se incluyen. Cada proceso tiene sus propios contadores; no hay agregación entre servidores.
+
+Mientras la API está abierta, el run aparece RUNNING; al cerrar normalmente se marca FINISHED. Un cierre forzado puede dejarlo RUNNING. Si MLflow no puede iniciarse o escribir, se informa en la terminal y el servicio continúa, por lo que puede haber muestras faltantes. `MLFLOW_INFERENCE_MONITORING=false` desactiva el registro al reiniciar.
+
+### Wine: experimento wine-inference
+
+Cada lote completado produce un run separado, asociado al modelo y versión realmente utilizados. El CSV de salida se conserva localmente; no se carga como artefacto del monitoreo. La salida JSON contiene monitoring_run_id para localizar el run.
+
+| Métrica | Qué significa |
+|---|---|
+| `rows_total` | Filas procesadas en ese lote. No es un contador acumulado entre lotes. |
+| `batch_inference_ms` | Tiempo de model.predict sobre todas las filas, incluyendo el escalado del pipeline. |
+| `inference_ms_per_row` | batch_inference_ms / rows_total. Es una media amortizada, no mediciones individuales de cada vino. |
+| `model_load_ms` | Tiempo de resolver/cargar la versión desde MLflow. |
+| `csv_export_ms` | Tiempo de preparar la tabla con cluster_id y escribir el CSV. |
+| `batch_total_ms` | Tiempo desde leer/validar el archivo hasta terminar de escribir la salida. Incluye carga e inferencia, pero excluye guardar estas métricas en MLflow. |
+
+Compara lotes de tamaños y condiciones equivalentes. Consulta batch_total_ms para el tiempo del lote: la columna Duration del run refleja el registro de métricas, que ocurre después de crear el CSV. No se calcula p95 por vino porque no se miden inferencias individuales. Un fallo anterior a completar el CSV no genera este informe de lote exitoso. Si el registro falla después, se informa en consola y monitoring_run_id puede ser null, pero el CSV ya generado permanece disponible.
 
 [Volver a los pasos del proyecto](../README.md)

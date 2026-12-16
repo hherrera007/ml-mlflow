@@ -241,7 +241,7 @@ El comando predice todas las filas del CSV indicado, incluyendo por defecto el a
 | Servicio de predicciones | API local de Iris; comando por CSV de Wine. |
 | Reproducibilidad del entorno | Lock de Pipenv, semillas y copia/hash del CSV; no garantiza identidad entre todo hardware y entorno. |
 | Pruebas del flujo | Implementadas con pytest y registros temporales. |
-| Disponibilidad básica | Endpoint `/health`; no existe monitoreo operativo continuo. |
+| Disponibilidad y tiempos | `/health` informa estado; iris-inference registra latencias y contadores de POST /predict; wine-inference registra tiempos y filas por lote completado. |
 | Calidad predictiva en producción | No implementada: falta recolectar etiquetas reales y evaluar resultados reales. |
 | Deriva y alertas | No implementadas. |
 | Promoción y reentrenamiento automáticos | No implementados. |

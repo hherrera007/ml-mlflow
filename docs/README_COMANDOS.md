@@ -111,7 +111,23 @@ Una ruta explícita existente se rechaza. El archivo de entrada nunca se sobresc
 
 Se pueden añadir las mismas opciones del atajo a su módulo Python. La carga compartida de modelos está en `src/registry.py`; no importa clases ni entrenamiento del otro ejemplo para cargar un pipeline.
 
-## 8. Verificar o reiniciar
+## 8. Monitorear Iris y Wine en MLflow
+
+```text
+pipenv run ui
+```
+
+En <http://127.0.0.1:5000> abre **Experiments → iris-inference** para las métricas automáticas de los POST /predict. Después de actualizar el código, reinicia la API una vez; a partir de ahí, los clics de la página ya aportan muestras sin otro comando. El run identifica el nombre y la versión cargados y muestra latencias medias/p95, consultas y errores. Actualiza MLflow UI para ver cambios.
+
+En **wine-inference** aparecen los tiempos y filas de cada lote cuando ejecutas:
+
+```text
+pipenv run predict-clusters --model-name wine-kmeans --data data/wine/nuevos_vinos.csv
+```
+
+El monitoreo es local y utiliza MLflow ya instalado. No requiere una versión de pago. No registra etiquetas verdaderas ni calcula calidad predictiva real.
+
+## 9. Verificar o reiniciar
 
 ```text
 pipenv run test

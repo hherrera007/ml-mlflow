@@ -81,6 +81,13 @@ def test_clustering_lifecycle(tmp_path, monkeypatch):
     assert exported["cluster_id"].tolist() == result["cluster_ids"]
     assert csv.read_bytes() == source_bytes
     assert result["rows"] == len(x)
+    # La exportación batch también registra sus tiempos con el modelo real.
+    monitoring = MlflowClient().get_run(result["monitoring_run_id"])
+    assert monitoring.data.metrics["rows_total"] == len(x)
+    assert monitoring.data.metrics["batch_inference_ms"] == result["batch_inference_ms"]
+    assert result["inference_ms_per_row"] == result["batch_inference_ms"] / len(x)
+    assert result["batch_total_ms"] >= result["batch_inference_ms"]
+    assert monitoring.data.tags["model_version"] == str(result["version"])
     # Una segunda ejecución conserva el primer archivo y elige otro nombre.
     first_output_bytes = Path(result["output_csv"]).read_bytes()
     repeated = predict_clusters(data_path=csv, model_name=model_name)

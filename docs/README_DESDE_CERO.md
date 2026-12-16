@@ -249,7 +249,7 @@ pipenv run predict-clusters --model-name wine-kmeans --data data/wine/nuevos_vin
 
 Cada ejecución crea un archivo como `outputs/wine/nuevos_vinos_predictions_20261216T153012_123456Z.csv`. Conserva todas las columnas y el orden de las filas del archivo de entrada, y añade **cluster_id**. La fecha y hora UTC con microsegundos distinguen las ejecuciones. La consola devuelve su ruta exacta en `output_csv`, junto con el nombre y la versión del modelo y el número de filas `rows`.
 
-Para un archivo propio, cambia `--data` por su ruta; debe incluir las 13 variables de Wine, pero puede tener columnas adicionales que se conservarán. Las clases originales no se usan para predecir. Sin `--data` se procesa Wine completo. Es una operación batch manual: no crea una planificación ni registra métricas de inferencia en MLflow.
+Para un archivo propio, cambia `--data` por su ruta; debe incluir las 13 variables de Wine, pero puede tener columnas adicionales que se conservarán. Las clases originales no se usan para predecir. Sin `--data` se procesa Wine completo. Es una operación batch manual sin planificación. Al terminar registra tiempos y número de filas en **wine-inference** de MLflow; el CSV sigue guardándose en outputs/wine y no se sube como artefacto del monitoreo.
 
 Para una ruta exacta distinta, añade `--output outputs/wine/mi_lote.csv`. Esa ruta debe ser nueva: no se sobrescribe si ya existe. Se rechaza también una entrada que ya contenga `cluster_id`. Los resultados de `outputs/` están excluidos de Git y el reinicio del historial los conserva.
 
@@ -262,6 +262,12 @@ pipenv run python frontend/server.py
 ```
 
 Abre <http://127.0.0.1:8080>. La pantalla muestra la respuesta de la API sin entrenar ni cambiar champion. Necesita su servidor local y la API encendidos. No se abre con doble clic ni sirve las predicciones de Wine. Para detalles, consulta la [guía de la interfaz](../frontend/README.md).
+
+### Ver tiempos y consultas en MLflow
+
+Las métricas se registran automáticamente en el MLflow local. No hace falta contratar un servicio ni ejecutar un benchmark separado. Tras actualizar el código, reinicia la API y usa el formulario; en **Experiments → iris-inference** verás promedio y p95 de latencia, cantidad de consultas y errores, asociados al modelo y su versión. Cada arranque de API tiene un run propio. Actualiza la página de MLflow para ver nuevos puntos.
+
+Para Wine basta con ejecutar predict-clusters. En **wine-inference** verás un run por lote completado, con tiempo de inferencia, carga del modelo, exportación, total y número de filas. La velocidad no indica que la clasificación o los grupos sean correctos. El detalle de cada indicador está en la guía de registros.
 
 ## 9. Borrar los modelos locales y empezar de nuevo
 

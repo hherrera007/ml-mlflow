@@ -84,7 +84,7 @@ pipenv run python frontend/server.py
 - Documentación técnica: <http://127.0.0.1:8000/docs>.
 - Salud del servicio: <http://127.0.0.1:8000/health>.
 
-El HTML envía cuatro medidas y muestra la predicción, el nombre y la versión recibidos. No entrena ni registra las consultas en MLflow. El servidor de frontend reenvía las peticiones al REST sin modificar sus rutas ni añadir CORS. No abras el HTML con doble clic; mantén ambos procesos abiertos.
+El HTML envía cuatro medidas y muestra la predicción, el nombre y la versión recibidos. No entrena. La API registra automáticamente tiempos y contadores en `iris-inference`, sin guardar el contenido de cada consulta. El servidor de frontend reenvía las peticiones al REST sin modificar sus rutas ni añadir CORS. No abras el HTML con doble clic; mantén ambos procesos abiertos.
 
 La API usa `MODEL_NAME` (por defecto `iris-classifier`). Si eliges otro registro de Iris, configura esa variable antes de iniciarla. **Reinicia la API después de cambiar el nombre o el champion**; el frontend no necesita reiniciarse. La API y el HTML siguen sirviendo solo Iris.
 
@@ -119,7 +119,7 @@ La consola devuelve `output_csv`, `rows`, `cluster_ids`, nombre y versión del m
 pipenv run predict-clusters --model-name wine-kmeans --data data/wine/nuevos_vinos.csv --output outputs/wine/mi_prueba.csv
 ```
 
-Con `--output`, se respeta ese nombre y se rechaza si ya existe. Sin `--data`, se procesa el CSV Wine completo. La exportación no se programa por horario ni se registra como una ejecución de inferencia en MLflow.
+Con `--output`, se respeta ese nombre y se rechaza si ya existe. Sin `--data`, se procesa el CSV Wine completo. Cada lote completado registra automáticamente sus tiempos en `wine-inference`. La exportación no se programa por horario.
 
 ## 7. Cómo se conserva el historial
 
@@ -187,4 +187,21 @@ El reinicio elimina `mlflow.db`, auxiliares SQLite y `artifacts/`, con confirmac
 
 Se implementan entrenamiento, evaluación, registro, versionado, selección manual, rollback, API local e inferencia batch. `/health` indica disponibilidad; no mide calidad predictiva.
 
-Monitoreo de latencia/errores, drift, etiquetas reales, métricas de producción, alertas, CI/CD, autenticación, despliegue remoto y reentrenamiento/promoción automáticos quedan como mejoras posteriores. Las métricas de entrenamiento no son monitoreo continuo de inferencias.
+### Monitoreo automático en MLflow UI
+
+Se usa el mismo MLflow local y las dependencias instaladas, sin contratar servicios de pago. Reinicia la API para cargar este cambio y utiliza el HTML normalmente. En <http://127.0.0.1:5000>, abre **Experiments** y actualiza la página:
+
+| Experimento | Cuándo se registra | Qué consultar |
+|---|---|---|
+| `iris-training` | Al entrenar Iris | Accuracy, F1 y calidad del candidato. |
+| `wine-clustering` | Al entrenar Wine | Silueta e inercia. |
+| `iris-inference` | Cada POST /predict, incluidos los del HTML | Latencia media, p95, consultas y errores de la instancia de API. |
+| `wine-inference` | Tras exportar un lote de Wine | Filas, tiempo del lote, promedio amortizado por fila y tiempo total. |
+
+Iris crea un run por arranque de la API, asociado a su nombre y versión. `inference_latency_avg_ms` mide la función de predicción completa; `api_latency_avg_ms` añade el procesamiento del servidor, pero no el navegador, red o frontend. Los p95 usan las últimas 1000 muestras; los promedios usan las muestras desde el arranque. Las escrituras se realizan después de enviar la respuesta, fuera del tiempo medido. `/health` y `/docs` no aumentan esos contadores.
+
+Wine crea un run por lote completado, con `batch_inference_ms`, `inference_ms_per_row`, `model_load_ms`, `csv_export_ms`, `batch_total_ms` y `rows_total`. La media por fila es el tiempo del lote dividido por su tamaño, no una latencia individual medida por vino. El total termina al escribir el CSV y excluye registrar las métricas. Su `monitoring_run_id` aparece en consola.
+
+Se puede desactivar con `MLFLOW_INFERENCE_MONITORING=false` en `.env`; requiere reiniciar Iris. No se guardan entradas individuales, etiquetas reales ni se calcula accuracy de producción. Los errores de entradas de Iris (HTTP >=400) se cuentan como errores de petición, no como fallos de clasificación. Un problema de escritura en MLflow se informa en terminal y puede dejar puntos faltantes sin invalidar una predicción o un CSV ya generado.
+
+Drift, etiquetas reales, calidad predictiva real, alertas, CI/CD, autenticación, despliegue remoto y reentrenamiento/promoción automáticos quedan como mejoras posteriores. Las métricas de entrenamiento y de velocidad responden a preguntas distintas.

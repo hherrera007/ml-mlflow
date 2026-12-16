@@ -40,4 +40,10 @@ pipenv run python frontend/server.py --port 8081 --api-url http://127.0.0.1:8000
 
 La página sirve únicamente al modelo Iris. El dibujo es decorativo y los ejemplos solo cargan medidas; la especie mostrada siempre procede de una consulta real al servicio. Esta interfaz y el puente están pensados para la demostración local.
 
+## Ver la latencia de los clics en MLflow
+
+Después de actualizar el código, reinicia la API una vez. Pulsa **Descubrir la especie** varias veces y abre MLflow UI con `pipenv run ui`. En **Experiments → iris-inference** selecciona el run de tu nombre y versión cargados. Revisa `inference_latency_avg_ms`, `api_latency_avg_ms`, los p95 y `requests_total`/`errors_total`. Actualiza MLflow UI para consultar las nuevas muestras; no necesitas ejecutar un comando de medición ni reiniciar este frontend.
+
+El run comienza cuando arranca la API y acumula métricas de sus POST /predict; las consultas de salud de esta página no cuentan. Las mediciones no incluyen el tiempo del navegador ni de este puente, ni indican si la especie predicha era correcta. El registro se hace después de enviar la respuesta, por lo que puede aparecer un instante después del resultado en pantalla.
+
 [Índice de documentación](../docs/README.md) · [README principal](../README.md)
