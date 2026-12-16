@@ -13,6 +13,8 @@ Consulta los diccionarios de datos: [Iris](data/iris/diccionario_datos.md) y [Wi
 
 Para seguir la práctica completa o borrar los modelos locales y repetirla, consulta la [guía desde cero para Windows, Linux y macOS](docs/README_DESDE_CERO.md).
 
+En PowerShell puedes previsualizar el reinicio con `.\reset-mlflow.ps1 -WhatIf` y ejecutarlo con `.\reset-mlflow.ps1` tras detener la API, MLflow UI y los entrenamientos. La guía también explica cómo comparar el SHA-256 del CSV con la etiqueta de cada entrenamiento.
+
 Para entender qué significa cada ejecución, parámetro, indicador, etiqueta, archivo, versión y alias, consulta la [guía de registros de MLflow, nivel principiante](docs/README_REGISTROS_MLFLOW.md).
 
 ## 1. Comprender el ciclo de vida

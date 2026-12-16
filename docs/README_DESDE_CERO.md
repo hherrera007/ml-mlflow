@@ -229,7 +229,26 @@ Los comandos siguientes corresponden a la configuración local predeterminada: S
 
 ### Windows: PowerShell
 
-Para este proyecto, la ruta es `D:\pacd\mlflow`. El bloque comprueba que estés en esa carpeta antes de eliminar. Si lo ejecutas desde otra ubicación del proyecto, adapta ambas rutas a tu ubicación real.
+El proyecto incluye un script que localiza su propia carpeta, verifica los destinos y solicita confirmación antes de eliminar. Primero puedes ver qué borraría sin cambiar nada:
+
+```powershell
+cd D:\pacd\mlflow
+.\reset-mlflow.ps1 -WhatIf
+```
+
+Después de detener los procesos, ejecuta el reinicio y confirma:
+
+```powershell
+.\reset-mlflow.ps1
+```
+
+El script elimina `mlflow.db`, sus posibles archivos auxiliares y `artifacts/`. Conserva los CSV y el entorno. Si PowerShell bloquea el script por su política de ejecución, puedes invocarlo para esa ejecución sin cambiar la configuración permanente:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\reset-mlflow.ps1
+```
+
+También puedes hacer el borrado manual siguiente. Para este proyecto, la ruta es `D:\pacd\mlflow`. El bloque comprueba que estés en esa carpeta antes de eliminar. Si lo ejecutas desde otra ubicación del proyecto, adapta ambas rutas a tu ubicación real.
 
 ```powershell
 Set-Location -LiteralPath 'D:\pacd\mlflow'
@@ -301,7 +320,52 @@ pipenv run ui
 
 Se crea una nueva base local al usar MLflow y se recrean los archivos necesarios al entrenar. Para Wine repite el paso 8; sus versiones también empiezan en 1 si el registro quedó completamente vacío.
 
-## 10. Cerrar la práctica
+## 10. Validar el SHA-256 de un entrenamiento
+
+La huella identifica los bytes del CSV completo, incluidas sus etiquetas. No depende del método de clasificación ni del número de clusters. Se registra en MLflow como etiqueta `dataset_sha256`.
+
+### Windows: PowerShell
+
+Desde la carpeta del proyecto, calcula la huella y entrena usando ese mismo archivo:
+
+```powershell
+(Get-FileHash -LiteralPath .\data\iris\iris.csv -Algorithm SHA256).Hash.ToLowerInvariant()
+pipenv run train-iris --method logistic-regression
+```
+
+Para Wine:
+
+```powershell
+(Get-FileHash -LiteralPath .\data\wine\wine.csv -Algorithm SHA256).Hash.ToLowerInvariant()
+pipenv run train-cluster --clusters 3
+```
+
+### Linux
+
+```bash
+sha256sum data/iris/iris.csv
+pipenv run train-iris --method logistic-regression
+```
+
+### macOS
+
+```bash
+shasum -a 256 data/iris/iris.csv
+pipenv run train-iris --method logistic-regression
+```
+
+### Comparar con MLflow
+
+1. Anota el `run_id` devuelto por el entrenamiento.
+2. Abre MLflow UI con `pipenv run ui` y localiza esa ejecución en `iris-training` o `wine-clustering`.
+3. En las etiquetas (Tags), consulta `dataset_sha256`.
+4. Compara los 64 caracteres con el resultado del comando: deben ser iguales. Mayúsculas o minúsculas no cambian el significado hexadecimal.
+
+El mismo archivo en dos métodos de Iris debe producir el mismo hash aunque cambien las métricas. Si modificas los bytes del CSV y entrenas otra vez, el nuevo run tendrá otra huella. No hace falta editar tus datos originales para demostrarlo: también puedes descargar la copia guardada en los artefactos del run y calcular su SHA-256; debe coincidir con la etiqueta de ese run.
+
+Si no coinciden, comprueba la ejecución seleccionada, la ruta pasada mediante `--data` y si el archivo cambió después de entrenar. El hash no impide cambios ni evita por sí mismo la fuga de información. No edites el CSV mientras el entrenamiento está ejecutándose.
+
+## 11. Cerrar la práctica
 
 Detén la API y MLflow UI con Ctrl+C. Si activaste el entorno con `pipenv shell`, escribe `exit` para salir de esa shell. Tus modelos permanecen guardados para la siguiente sesión, salvo que hayas ejecutado el reinicio del paso 9.
 
