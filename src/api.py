@@ -5,7 +5,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from pydantic import BaseModel, Field
 
-from src.predict import load_registered_model, predict
+from src.registry import load_registered_model
+from src.supervised.predict import predict
 from src.config import MODEL_NAME
 
 

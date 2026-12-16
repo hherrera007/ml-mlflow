@@ -1,5 +1,7 @@
 # Diccionario de datos: Wine
 
+`nuevos_vinos.csv` es un archivo de demostración para inferencia batch: contiene cinco muestras tomadas de `wine.csv` y solo las 13 columnas de entrada descritas abajo. No incluye `target` ni `target_name`. Sirve para probar el comando con otro archivo; no representa una evaluación independiente con datos nuevos.
+
 Archivo: `wine.csv`. Una fila representa una muestra de vino. Contiene 178 filas, 13 variables químicas y dos columnas de etiqueta original. CSV UTF-8, separador coma y punto decimal; sin índice exportado ni nulos en la copia original.
 
 | Columna | Tipo en CSV | Descripción | Uso |

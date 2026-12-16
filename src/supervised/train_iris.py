@@ -205,7 +205,7 @@ def train_all(c=1.0, seed=42, min_accuracy=0.9, data_path=IRIS_CSV, model_name=M
 
 if __name__ == "__main__":
     # argparse convierte opciones de terminal en argumentos de train.
-    # Este bloque se ejecuta con python -m src.train_iris, no al importar el módulo.
+    # Este bloque se ejecuta con python -m src.supervised.train_iris, no al importar el módulo.
     parser = argparse.ArgumentParser(description="Entrenar, evaluar y registrar una versión candidata.")
     parser.add_argument("--model-name", default=MODEL_NAME, help="Nombre del registro de Iris; usa el mismo al promover y predecir.")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(message)s")

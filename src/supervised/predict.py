@@ -3,24 +3,10 @@
 import argparse
 import json
 
-import mlflow.sklearn
 import pandas as pd
-from mlflow import MlflowClient
 
-from src.config import CLASSES, FEATURES, MODEL_ALIAS, MODEL_NAME, configure
-
-
-def load_registered_model(version=None, model_name=MODEL_NAME):
-    """Devolver (pipeline entrenado, versión resuelta) desde el registro MLflow.
-
-    Si version es None, consulta qué entrega señala champion; de lo contrario,
-    utiliza el número solicitado. También se reutiliza para cargar wine-kmeans.
-    Consultar un alias no entrena ni selecciona automáticamente el mejor modelo.
-    """
-    configure()
-    resolved = str(version) if version is not None else MlflowClient().get_model_version_by_alias(model_name, MODEL_ALIAS).version
-    # models:/nombre/version es una referencia al registro, no una ruta al CSV.
-    return mlflow.sklearn.load_model(f"models:/{model_name}/{resolved}"), resolved
+from src.config import CLASSES, FEATURES, MODEL_NAME
+from src.registry import load_registered_model
 
 
 def predict(model, rows):

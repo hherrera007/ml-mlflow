@@ -91,9 +91,9 @@ Los comandos siguientes usan `pipenv run`, que también funcionan sin activar ma
 | Con Pipenv | Dentro del entorno activado |
 |---|---|
 | `pipenv run prepare-data` | `python -m src.prepare_data` |
-| `pipenv run train-iris --model-name iris-classifier` | `python -m src.train_iris --model-name iris-classifier` |
+| `pipenv run train-iris --model-name iris-classifier` | `python -m src.supervised.train_iris --model-name iris-classifier` |
 | `pipenv run train-cluster --model-name wine-kmeans` | `python -m src.clustering.train_cluster --model-name wine-kmeans` |
-| `pipenv run predict --model-name iris-classifier` | `python -m src.predict --model-name iris-classifier` |
+| `pipenv run predict --model-name iris-classifier` | `python -m src.supervised.predict --model-name iris-classifier` |
 | `pipenv run predict-clusters --model-name wine-kmeans` | `python -m src.clustering.predict --model-name wine-kmeans` |
 
 No tienes que ejecutar ambas columnas: son dos formas de hacer lo mismo.
@@ -301,7 +301,7 @@ Sustituye `/ruta/al/proyecto/mlflow` por la ruta real. Comprueba la salida de `p
 ```bash
 cd /ruta/al/proyecto/mlflow
 pwd
-if [ -f Pipfile ] && [ -f src/train_iris.py ] && [ -f src/clustering/train_cluster.py ]; then
+if [ -f Pipfile ] && [ -f src/supervised/train_iris.py ] && [ -f src/clustering/train_cluster.py ]; then
     rm -f -- ./mlflow.db ./mlflow.db-wal ./mlflow.db-shm ./mlflow.db-journal
     rm -rf -- ./artifacts
 else
@@ -316,7 +316,7 @@ Sustituye la ruta por la real y comprueba `pwd` antes de continuar:
 ```bash
 cd /ruta/al/proyecto/mlflow
 pwd
-if [ -f Pipfile ] && [ -f src/train_iris.py ] && [ -f src/clustering/train_cluster.py ]; then
+if [ -f Pipfile ] && [ -f src/supervised/train_iris.py ] && [ -f src/clustering/train_cluster.py ]; then
     rm -f -- ./mlflow.db ./mlflow.db-wal ./mlflow.db-shm ./mlflow.db-journal
     rm -rf -- ./artifacts
 else

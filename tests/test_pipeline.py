@@ -6,9 +6,10 @@ from fastapi.testclient import TestClient
 from mlflow import MlflowClient
 
 from src.api import app
-from src.predict import load_registered_model, predict
+from src.registry import load_registered_model
+from src.supervised.predict import predict
 from src.promote import promote
-from src.train_iris import METHODS, QualityGateRejected, build_pipeline, train, train_all
+from src.supervised.train_iris import METHODS, QualityGateRejected, build_pipeline, train, train_all
 from src.clustering.train_cluster import (
     CLUSTER_COUNTS, ClusteringRejected, train as train_clusters, train_all_clusters,
 )
@@ -19,7 +20,7 @@ from src.data import IRIS_CSV, WINE_CSV, FEATURES, WINE_FEATURES, read_dataset
 def test_lifecycle(tmp_path, monkeypatch, caplog):
     # Un registro temporal evita modificar los modelos del usuario.
     monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
-    monkeypatch.setattr("src.train_iris.ROOT", tmp_path)
+    monkeypatch.setattr("src.supervised.train_iris.ROOT", tmp_path)
     first = train()
     second = train(c=0.5)
     assert int(second["version"]) == int(first["version"]) + 1
@@ -54,8 +55,11 @@ def test_lifecycle(tmp_path, monkeypatch, caplog):
 
 
 def test_clustering_lifecycle(tmp_path, monkeypatch):
+    import pandas as pd
+
     monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{(tmp_path / 'wine.db').as_posix()}")
     monkeypatch.setattr("src.clustering.train_cluster.ROOT", tmp_path)
+    monkeypatch.setattr("src.clustering.predict.ROOT", tmp_path)
     # Quitamos las etiquetas para demostrar que el modelo aprende sin target.
     _, x = read_dataset(WINE_CSV, WINE_FEATURES)
     csv = tmp_path / "unlabeled.csv"
@@ -66,11 +70,35 @@ def test_clustering_lifecycle(tmp_path, monkeypatch):
     assert first["model_name"] == model_name
     assert int(second["version"]) == int(first["version"]) + 1
     promote(first["version"], model_name)
+    source_bytes = csv.read_bytes()
     result = predict_clusters(data_path=csv, model_name=model_name)
     assert result["model_name"] == model_name
     assert result["version"] == first["version"]
     assert len(result["cluster_ids"]) == len(x)
     assert set(result["cluster_ids"]) <= {0, 1, 2}
+    exported = pd.read_csv(result["output_csv"])
+    pd.testing.assert_frame_equal(exported.drop(columns="cluster_id"), pd.read_csv(csv))
+    assert exported["cluster_id"].tolist() == result["cluster_ids"]
+    assert csv.read_bytes() == source_bytes
+    assert result["rows"] == len(x)
+    # Una segunda ejecución conserva el primer archivo y elige otro nombre.
+    first_output_bytes = Path(result["output_csv"]).read_bytes()
+    repeated = predict_clusters(data_path=csv, model_name=model_name)
+    assert repeated["output_csv"] != result["output_csv"]
+    assert Path(result["output_csv"]).read_bytes() == first_output_bytes
+    # Conservar también etiquetas y columnas adicionales ajenas a las entradas.
+    frame = pd.read_csv(WINE_CSV)
+    frame["sample_id"] = [f"vino-{i}" for i in range(len(frame))]
+    rich_csv = tmp_path / "wine-with-labels.csv"
+    frame.to_csv(rich_csv, index=False)
+    explicit_output = tmp_path / "batch-results.csv"
+    rich_result = predict_clusters(data_path=rich_csv, model_name=model_name, output_path=explicit_output)
+    enriched = pd.read_csv(rich_result["output_csv"])
+    pd.testing.assert_frame_equal(enriched.drop(columns="cluster_id"), pd.read_csv(rich_csv))
+    with pytest.raises(FileExistsError):
+        predict_clusters(data_path=rich_csv, model_name=model_name, output_path=explicit_output)
+    with pytest.raises(ValueError, match="distinto"):
+        predict_clusters(data_path=rich_csv, model_name=model_name, output_path=rich_csv)
     with pytest.raises(ValueError, match="modelo no registrado"):
         train_clusters(min_silhouette=1.1, data_path=csv, model_name=model_name)
     assert len(MlflowClient().search_model_versions("name='wine-clase'")) == 2
@@ -95,7 +123,7 @@ def test_csv_validation(tmp_path):
 def test_iris_methods(tmp_path, monkeypatch, method):
     # Cada método debe poder entrenarse, registrarse y reutilizarse sin cambiar predict.
     monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{(tmp_path / 'methods.db').as_posix()}")
-    monkeypatch.setattr("src.train_iris.ROOT", tmp_path)
+    monkeypatch.setattr("src.supervised.train_iris.ROOT", tmp_path)
     model_name = f"iris-{method}"
     result = train(method=method, model_name=model_name)
     assert result["model_name"] == model_name
@@ -136,7 +164,7 @@ def test_train_all_continues_after_rejections_and_errors(monkeypatch, caplog):
             raise RuntimeError("fallo de almacenamiento")
         return {"method": method, "version": "1", "registration_status": "registered"}
 
-    monkeypatch.setattr("src.train_iris.train", fake_train)
+    monkeypatch.setattr("src.supervised.train_iris.train", fake_train)
     results = train_all(c=0.5, seed=7, min_accuracy=0.95, data_path="example.csv", model_name="iris-clase")
     assert [row[0] for row in attempted] == list(METHODS)
     assert all(row[1:] == (0.5, 7, 0.95, "example.csv", "iris-clase") for row in attempted)

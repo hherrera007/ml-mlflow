@@ -2,6 +2,8 @@
 
 Proyecto educativo para comprender el ciclo de vida de un modelo y demostrar cómo **entrenar, evaluar, registrar, versionar y reutilizar** un modelo. Funciona en Windows, Linux y macOS.
 
+También incluye una [interfaz HTML independiente para probar la API de Iris](frontend/README.md). Con la API iniciada, ejecuta `pipenv run python frontend/server.py` en otra terminal y abre <http://127.0.0.1:8080>.
+
 Usamos dos datasets guardados como CSV en carpetas separadas: **Iris** para clasificar flores comparando distintos métodos y **Wine** para agrupar vinos mediante K-Means. El entrenamiento lee los archivos locales, sin invocar los cargadores de datasets de scikit-learn. Ambos ejemplos incluyen comentarios en español.
 
 | Ejemplo | Datos | Modelo registrado | Experimento MLflow |
