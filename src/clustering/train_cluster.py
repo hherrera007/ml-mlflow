@@ -16,13 +16,13 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src.config import ROOT, configure
+from src.config import ROOT, WINE_MODEL_NAME, configure
 from src.data import WINE_CSV, WINE_FEATURES, dataset_hash, read_dataset
 
-MODEL_NAME = "wine-kmeans"
+MODEL_NAME = WINE_MODEL_NAME
 
 
-def train(clusters=3, seed=42, min_silhouette=0.0, data_path=WINE_CSV):
+def train(clusters=3, seed=42, min_silhouette=0.0, data_path=WINE_CSV, model_name=MODEL_NAME):
     """Crear un candidato con clusters grupos y exigir una silueta mínima.
 
     seed controla la división y la inicialización. min_silhouette es la barrera
@@ -50,7 +50,7 @@ def train(clusters=3, seed=42, min_silhouette=0.0, data_path=WINE_CSV):
         ("clusterer", KMeans(n_clusters=clusters, n_init=10, random_state=seed)),
     ])
     with mlflow.start_run() as run:
-        mlflow.log_params({"clusters": clusters, "seed": seed, "test_size": 0.2,
+        mlflow.log_params({"model_name": model_name, "clusters": clusters, "seed": seed, "test_size": 0.2,
                            "min_silhouette": min_silhouette})
         # El hash identifica el CSV completo, aunque no todas sus columnas se usen.
         mlflow.set_tags({"dataset": "wine.csv", "task": "clustering",
@@ -85,9 +85,9 @@ def train(clusters=3, seed=42, min_silhouette=0.0, data_path=WINE_CSV):
             raise ValueError("Silhouette inferior al mínimo; modelo no registrado.")
         mlflow.set_tag("quality_gate", "passed")
         # Wine tiene un registro independiente de Iris. Su champion también se
-        # selecciona por separado, indicando --model-name wine-kmeans en promote.
-        version = mlflow.register_model(info.model_uri, MODEL_NAME)
-        result = {"run_id": run.info.run_id, "model_name": MODEL_NAME,
+        # selecciona por separado, indicando el nombre elegido en promote.
+        version = mlflow.register_model(info.model_uri, model_name)
+        result = {"run_id": run.info.run_id, "model_name": model_name,
                   "version": version.version, "silhouette_test": score}
         print(json.dumps(result, indent=2))
         return result
@@ -95,9 +95,10 @@ def train(clusters=3, seed=42, min_silhouette=0.0, data_path=WINE_CSV):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Entrenar K-Means desde wine.csv.")
+    parser.add_argument("--model-name", default=MODEL_NAME, help="Nombre del registro de Wine; independiente del registro de Iris.")
     parser.add_argument("--clusters", type=int, default=3)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--min-silhouette", type=float, default=0.0)
     parser.add_argument("--data", default=str(WINE_CSV))
     args = parser.parse_args()
-    train(args.clusters, args.seed, args.min_silhouette, args.data)
+    train(args.clusters, args.seed, args.min_silhouette, args.data, args.model_name)

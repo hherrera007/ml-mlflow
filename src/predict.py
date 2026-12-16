@@ -33,7 +33,8 @@ def predict(model, rows):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Reutilizar una versión registrada sin entrenar.")
+    parser.add_argument("--model-name", default=MODEL_NAME, help="Nombre del clasificador Iris que se cargará del registro.")
     parser.add_argument("--version", type=int)
     args = parser.parse_args()
-    model, version = load_registered_model(args.version)
-    print(json.dumps({"version": version, "predictions": predict(model, [[5.1, 3.5, 1.4, 0.2]])}, indent=2))
+    model, version = load_registered_model(args.version, args.model_name)
+    print(json.dumps({"model_name": args.model_name, "version": version, "predictions": predict(model, [[5.1, 3.5, 1.4, 0.2]])}, indent=2))

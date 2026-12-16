@@ -81,7 +81,7 @@ El `fit` recibe solo `x_train` e `y_train`. El escalador también se aprende den
 ### Paso 3. Entrenar el primer clasificador
 
 ```text
-pipenv run train-iris --method logistic-regression
+pipenv run train-iris --model-name iris-classifier --method logistic-regression
 ```
 
 **Explicación:** “Elegimos el método y dejamos que aprenda. Entrenar no es adivinar una flor nueva: es construir lo que después usaremos para predecir”.
@@ -111,10 +111,10 @@ El código guarda el artefacto del modelo antes de comprobar el mínimo. Si no p
 ### Paso 5. Comparar métodos con condiciones equivalentes
 
 ```text
-pipenv run train-iris --method decision-tree
-pipenv run train-iris --method random-forest
-pipenv run train-iris --method knn
-pipenv run train-iris --method svm
+pipenv run train-iris --model-name iris-classifier --method decision-tree
+pipenv run train-iris --model-name iris-classifier --method random-forest
+pipenv run train-iris --model-name iris-classifier --method knn
+pipenv run train-iris --model-name iris-classifier --method svm
 ```
 
 Selecciona las ejecuciones en MLflow y compara sus resultados. No cambies la semilla ni el CSV durante esta actividad.
@@ -138,7 +138,7 @@ En **Models → iris-classifier** relaciona una versión con su run. El número 
 Este ejemplo selecciona la versión 1; sustituye el número por el de tu candidato aprobado:
 
 ```text
-pipenv run promote --version 1
+pipenv run promote --model-name iris-classifier --version 1
 ```
 
 **Explicación:** “Champion es una etiqueta que señala la entrega elegida. No borra las versiones anteriores y no se mueve por el simple hecho de entrenar otro modelo”.
@@ -148,8 +148,8 @@ pipenv run promote --version 1
 ### Paso 7. Reutilizar sin reentrenar
 
 ```text
-pipenv run predict
-pipenv run predict --version 1
+pipenv run predict --model-name iris-classifier
+pipenv run predict --model-name iris-classifier --version 1
 ```
 
 El primer comando resuelve el alias; el segundo usa una versión concreta. Sustituye 1 por una versión existente si es necesario.
@@ -188,10 +188,10 @@ La API carga el modelo una sola vez al arrancar. Cambiar champion requiere reini
 Si tienes al menos dos versiones aprobadas, selecciona una y luego vuelve a otra. Por ejemplo, si existen 1 y 2:
 
 ```text
-pipenv run promote --version 2
-pipenv run predict
-pipenv run promote --version 1
-pipenv run predict
+pipenv run promote --model-name iris-classifier --version 2
+pipenv run predict --model-name iris-classifier
+pipenv run promote --model-name iris-classifier --version 1
+pipenv run predict --model-name iris-classifier
 ```
 
 **Explicación:** “Podemos cambiar de entrega y volver a la anterior sin volver a entrenar”.
@@ -203,9 +203,9 @@ Si usas la API para comprobarlo, reiníciala después de cada cambio. El rollbac
 Abre `data/wine/wine.csv` para identificar sus columnas. Muestra que `WINE_FEATURES` contiene solo las trece características, sin target ni target_name.
 
 ```text
-pipenv run train-cluster --clusters 2
-pipenv run train-cluster --clusters 3
-pipenv run train-cluster --clusters 4
+pipenv run train-cluster --model-name wine-kmeans --clusters 2
+pipenv run train-cluster --model-name wine-kmeans --clusters 3
+pipenv run train-cluster --model-name wine-kmeans --clusters 4
 ```
 
 En **wine-clustering**, compara `silhouette_test` e `inertia_train`. El escalador y K-Means se ajustan solo con entrenamiento. La silueta se calcula con los grupos predichos sobre las filas reservadas y escaladas; no consulta las clases originales.
@@ -222,7 +222,7 @@ Elige una versión aceptada. Este ejemplo utiliza 1:
 
 ```text
 pipenv run promote --model-name wine-kmeans --version 1
-pipenv run predict-clusters
+pipenv run predict-clusters --model-name wine-kmeans
 ```
 
 **Explicación:** “Cada número de salida identifica un grupo. Cluster 0 no equivale a clase original 0. El significado de los números puede cambiar entre entrenamientos”.

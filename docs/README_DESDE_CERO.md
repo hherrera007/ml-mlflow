@@ -91,10 +91,10 @@ Los comandos siguientes usan `pipenv run`, que también funcionan sin activar ma
 | Con Pipenv | Dentro del entorno activado |
 |---|---|
 | `pipenv run prepare-data` | `python -m src.prepare_data` |
-| `pipenv run train-iris` | `python -m src.train_iris` |
-| `pipenv run train-cluster` | `python -m src.clustering.train_cluster` |
-| `pipenv run predict` | `python -m src.predict` |
-| `pipenv run predict-clusters` | `python -m src.clustering.predict` |
+| `pipenv run train-iris --model-name iris-classifier` | `python -m src.train_iris --model-name iris-classifier` |
+| `pipenv run train-cluster --model-name wine-kmeans` | `python -m src.clustering.train_cluster --model-name wine-kmeans` |
+| `pipenv run predict --model-name iris-classifier` | `python -m src.predict --model-name iris-classifier` |
+| `pipenv run predict-clusters --model-name wine-kmeans` | `python -m src.clustering.predict --model-name wine-kmeans` |
 
 No tienes que ejecutar ambas columnas: son dos formas de hacer lo mismo.
 
@@ -126,7 +126,7 @@ Las pruebas usan bases temporales y no crean versiones en tu registro de trabajo
 ## 4. Entrenar Iris
 
 ```text
-pipenv run train-iris --method logistic-regression
+pipenv run train-iris --model-name iris-classifier --method logistic-regression
 ```
 
 El programa lee el CSV, reserva el 20 % para evaluar, entrena con el resto, registra métricas y guarda el pipeline. Si supera la accuracy mínima de 0.90, registra una versión de `iris-classifier`.
@@ -136,10 +136,10 @@ Anota el número `version` de la salida. En un registro vacío será 1, pero si 
 Para comparar más métodos con el mismo CSV y la misma semilla predeterminada:
 
 ```text
-pipenv run train-iris --method decision-tree
-pipenv run train-iris --method random-forest
-pipenv run train-iris --method knn
-pipenv run train-iris --method svm
+pipenv run train-iris --model-name iris-classifier --method decision-tree
+pipenv run train-iris --model-name iris-classifier --method random-forest
+pipenv run train-iris --model-name iris-classifier --method knn
+pipenv run train-iris --model-name iris-classifier --method svm
 ```
 
 ## 5. Abrir MLflow UI y comparar
@@ -160,16 +160,32 @@ Los indicadores se guardan en `mlflow.db`; los modelos y archivos, en `artifacts
 
 ## 6. Elegir una versión y predecir
 
+Los ejemplos indican `--model-name` para identificar el registro. Mantén el mismo nombre desde el entrenamiento hasta la promoción y la predicción. Iris usa `iris-classifier` y Wine usa `wine-kmeans`; sus alias champion son independientes. Si eliges un nombre propio, por ejemplo `iris-clase`, sustitúyelo en los tres pasos. Los registros anteriores no se renombran ni se borran al elegir otro nombre.
+
 Este ejemplo elige la versión 1. Sustitúyela por la que hayas decidido usar:
 
 ```text
-pipenv run promote --version 1
-pipenv run predict
+pipenv run promote --model-name iris-classifier --version 1
+pipenv run predict --model-name iris-classifier
 ```
 
 `promote` asigna el alias `champion`; `predict` carga esa versión y clasifica una flor de ejemplo. No vuelve a entrenar. La selección es manual: entrenar otro método no reemplaza automáticamente al champion.
 
 ## 7. Iniciar y probar la API de Iris
+
+La API carga el nombre indicado por la variable `MODEL_NAME`, con `iris-classifier` como valor predeterminado. Si entrenaste con otro nombre de Iris, configura esa variable antes de iniciar el servidor (y en `.env` si lo usas).
+
+PowerShell:
+
+```powershell
+$env:MODEL_NAME = "iris-classifier"
+```
+
+Linux o macOS:
+
+```bash
+export MODEL_NAME=iris-classifier
+```
 
 En otra terminal, desde la carpeta del proyecto:
 
@@ -188,12 +204,12 @@ Abre <http://127.0.0.1:8000/docs>. En `POST /predict`, pulsa **Try it out** y ut
 }
 ```
 
-La respuesta esperada para este ejemplo es `setosa`, acompañada de la versión que respondió. Si cambias el alias champion, detén la API con Ctrl+C y vuelve a ejecutar `pipenv run api` para cargar la versión elegida.
+La respuesta esperada para este ejemplo es `setosa`, acompañada de `model_name` y `model_version`. Si cambias el nombre o el alias champion, detén la API con Ctrl+C y vuelve a ejecutar `pipenv run api` para cargar la versión elegida.
 
 ## 8. Entrenar el segundo modelo: Wine
 
 ```text
-pipenv run train-cluster --clusters 3
+pipenv run train-cluster --model-name wine-kmeans --clusters 3
 ```
 
 K-Means agrupa vinos usando sus 13 características. No usa las clases originales del CSV. Se evalúa con silueta y se registra como `wine-kmeans` si pasa su barrera de calidad.
@@ -202,15 +218,15 @@ Con el número de versión devuelto, por ejemplo 1:
 
 ```text
 pipenv run promote --model-name wine-kmeans --version 1
-pipenv run predict-clusters
+pipenv run predict-clusters --model-name wine-kmeans
 ```
 
 Para comparar distintas cantidades de grupos:
 
 ```text
-pipenv run train-cluster --clusters 2
-pipenv run train-cluster --clusters 4
-pipenv run train-cluster --clusters 5
+pipenv run train-cluster --model-name wine-kmeans --clusters 2
+pipenv run train-cluster --model-name wine-kmeans --clusters 4
+pipenv run train-cluster --model-name wine-kmeans --clusters 5
 ```
 
 En MLflow UI abre **wine-clustering** y compara `clusters`, `silhouette_test` e `inertia_train`. No compares silueta con la accuracy de Iris. Los números de cluster son etiquetas arbitrarias, no las clases originales del vino.
@@ -307,9 +323,9 @@ Los archivos auxiliares pueden no existir; los comandos contemplan ese caso. El 
 El entorno ya está instalado y los CSV siguen disponibles. No necesitas reinstalar dependencias ni regenerar datos:
 
 ```text
-pipenv run train-iris --method logistic-regression
-pipenv run promote --version 1
-pipenv run predict
+pipenv run train-iris --model-name iris-classifier --method logistic-regression
+pipenv run promote --model-name iris-classifier --version 1
+pipenv run predict --model-name iris-classifier
 ```
 
 En una terminal adicional:
@@ -330,28 +346,28 @@ Desde la carpeta del proyecto, calcula la huella y entrena usando ese mismo arch
 
 ```powershell
 (Get-FileHash -LiteralPath .\data\iris\iris.csv -Algorithm SHA256).Hash.ToLowerInvariant()
-pipenv run train-iris --method logistic-regression
+pipenv run train-iris --model-name iris-classifier --method logistic-regression
 ```
 
 Para Wine:
 
 ```powershell
 (Get-FileHash -LiteralPath .\data\wine\wine.csv -Algorithm SHA256).Hash.ToLowerInvariant()
-pipenv run train-cluster --clusters 3
+pipenv run train-cluster --model-name wine-kmeans --clusters 3
 ```
 
 ### Linux
 
 ```bash
 sha256sum data/iris/iris.csv
-pipenv run train-iris --method logistic-regression
+pipenv run train-iris --model-name iris-classifier --method logistic-regression
 ```
 
 ### macOS
 
 ```bash
 shasum -a 256 data/iris/iris.csv
-pipenv run train-iris --method logistic-regression
+pipenv run train-iris --model-name iris-classifier --method logistic-regression
 ```
 
 ### Comparar con MLflow

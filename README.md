@@ -9,6 +9,44 @@ Usamos dos datasets guardados como CSV en carpetas separadas: **Iris** para clas
 | Clasificación supervisada | `data/iris/iris.csv` | `iris-classifier` | `iris-training` |
 | Clustering no supervisado | `data/wine/wine.csv` | `wine-kmeans` | `wine-clustering` |
 
+### Elegir explícitamente el nombre del modelo
+
+`--model-name` identifica el registro de modelos en MLflow. Usa el **mismo nombre** al entrenar, promover y predecir. Cada registro tiene sus propias versiones y su propio alias `champion`. Los ejemplos de esta guía lo indican explícitamente; los comandos anteriores sin la opción siguen funcionando con los nombres predeterminados.
+
+```text
+pipenv run train-iris --model-name iris-classifier --all-methods
+pipenv run promote --model-name iris-classifier --version 1
+pipenv run predict --model-name iris-classifier
+
+pipenv run train-cluster --model-name wine-kmeans --clusters 3
+pipenv run promote --model-name wine-kmeans --version 1
+pipenv run predict-clusters --model-name wine-kmeans
+```
+
+Sustituye los números de versión por los que quieras seleccionar de la salida del entrenamiento. No hay que borrar ni volver a entrenar los modelos existentes para usar `--model-name` con sus nombres actuales.
+
+`--method` elige el algoritmo de Iris; `--model-name` elige dónde se guardan sus versiones. Puedes comparar todos los algoritmos dentro de `iris-classifier`, o usar nombres separados como `iris-random-forest` e `iris-svm`. Si eliges otro nombre, repítelo en los comandos posteriores. Un registro nuevo empieza su propia numeración: no renombra ni mueve versiones existentes.
+
+Mantén nombres distintos para Iris y Wine: cambiar el nombre no cambia el dataset ni el tipo de pipeline. Los experimentos siguen siendo `iris-training` y `wine-clustering`, independientemente del nombre elegido.
+
+La API continúa sirviendo **Iris**. Para que cargue otro registro de Iris, configura `MODEL_NAME` antes de iniciarla. No acepta `--model-name` porque su comando inicia Uvicorn. En PowerShell:
+
+```powershell
+$env:MODEL_NAME = "iris-classifier"
+pipenv run api
+```
+
+En Linux o macOS:
+
+```bash
+export MODEL_NAME=iris-classifier
+pipenv run api
+```
+
+Si usas un archivo `.env`, configura allí el mismo `MODEL_NAME`. Reinicia la API después de cambiar el nombre o el alias. `/health` y `/predict` devuelven `model_name` y `model_version` para identificar el modelo realmente cargado.
+
+Para los comandos sin `--model-name`, Iris usa la variable `MODEL_NAME` o `iris-classifier`; Wine usa `WINE_MODEL_NAME` o `wine-kmeans`. Una opción explícita en los comandos de entrenamiento/predicción tiene prioridad sobre esos valores. La variable `MODEL_ALIAS` continúa eligiendo el alias común, por defecto `champion`, dentro de cada registro.
+
 Consulta los diccionarios de datos: [Iris](data/iris/diccionario_datos.md) y [Wine](data/wine/diccionario_datos.md).
 
 Para seguir la práctica completa o borrar los modelos locales y repetirla, consulta la [guía desde cero para Windows, Linux y macOS](docs/README_DESDE_CERO.md).
@@ -93,7 +131,7 @@ pipenv shell
 python --version
 ```
 
-Dentro del entorno puedes ejecutar directamente `python -m src.train_iris`, por ejemplo. Para salir usa `exit`. Los comandos `pipenv run ...` de esta guía también funcionan sin activar manualmente el entorno.
+Dentro del entorno puedes ejecutar directamente `python -m src.train_iris --model-name iris-classifier`, por ejemplo. Para salir usa `exit`. Los comandos `pipenv run ...` de esta guía también funcionan sin activar manualmente el entorno.
 
 ## 3. Preparar los CSV y comprobar el entorno
 
@@ -115,21 +153,33 @@ Las pruebas usan bases SQLite temporales. Comprueban ambos pipelines, lectura y 
 ## 4. Entrenar la primera versión
 
 ```text
-pipenv run train-iris
+pipenv run train-iris --model-name iris-classifier
 ```
 
-El programa lee `data/iris/iris.csv`, separa los datos de forma reproducible y estratificada, entrena un `Pipeline` con `StandardScaler` y `LogisticRegression`, registra métricas y guarda el modelo completo. El mínimo de accuracy predeterminado es `0.90`. Puedes indicar otro CSV con el mismo esquema mediante `pipenv run train-iris --data ruta/iris.csv`.
+El programa lee `data/iris/iris.csv`, separa los datos de forma reproducible y estratificada, entrena un `Pipeline` con `StandardScaler` y `LogisticRegression`, registra métricas y guarda el modelo completo. El mínimo de accuracy predeterminado es `0.90`. Puedes indicar otro CSV con el mismo esquema mediante `pipenv run train-iris --model-name iris-classifier --data ruta/iris.csv`.
 
 Al terminar verás un JSON con `run_id`, `model_name`, `version` y `accuracy`. En un registro nuevo la primera versión será `1`. Usa siempre el número que aparezca en tu salida.
 
 ### Comparar distintos métodos de clasificación en Iris
 
+`pipenv run train-iris --model-name iris-classifier` entrena **solo regresión logística** por defecto: los otros cuatro métodos no se ejecutan ni se rechazan. Para intentar los cinco con la misma configuración en un solo comando:
+
 ```text
-pipenv run train-iris --method logistic-regression
-pipenv run train-iris --method decision-tree
-pipenv run train-iris --method random-forest
-pipenv run train-iris --method knn
-pipenv run train-iris --method svm
+pipenv run train-iris --model-name iris-classifier --all-methods
+```
+
+Cada método muestra en consola su Run ID, accuracy, F1 y estado de registro. Si no alcanza el mínimo, se indica **NO REGISTRADO** y el motivo; la ejecución, sus métricas y sus artefactos siguen disponibles en MLflow. Allí se guardan las etiquetas `registration_status=rejected`, `registration_reason` y el informe `registration.json`. Los candidatos registrados tienen `registration_status=registered` y el informe incluye su versión.
+
+La comparación continúa si un método falla y termina con un resumen de todos los intentos. Un fallo técnico se muestra como `error` con su traceback en consola; es distinto de un rechazo por métricas. Si hay errores o rechazos, el comando devuelve código de salida 1 después de completar los intentos. No cambia automáticamente champion.
+
+También puedes elegir un método por comando:
+
+```text
+pipenv run train-iris --model-name iris-classifier --method logistic-regression
+pipenv run train-iris --model-name iris-classifier --method decision-tree
+pipenv run train-iris --model-name iris-classifier --method random-forest
+pipenv run train-iris --model-name iris-classifier --method knn
+pipenv run train-iris --model-name iris-classifier --method svm
 ```
 
 | Valor de `--method` | Método | Configuración principal |
@@ -181,8 +231,8 @@ MLflow UI muestra las métricas que registra nuestro código durante el entrenam
 ## 6. Seleccionar el modelo que se utilizará
 
 ```text
-pipenv run promote --version 1
-pipenv run predict
+pipenv run promote --model-name iris-classifier --version 1
+pipenv run predict --model-name iris-classifier
 ```
 
 El primer comando asigna el alias `champion` a la versión elegida. El segundo carga el modelo registrado y clasifica una flor de ejemplo sin reentrenar. El resultado esperado es `setosa`.
@@ -190,7 +240,7 @@ El primer comando asigna el alias `champion` a la versión elegida. El segundo c
 También puedes cargar una versión concreta independientemente del alias:
 
 ```text
-pipenv run predict --version 1
+pipenv run predict --model-name iris-classifier --version 1
 ```
 
 ## 7. Servir predicciones con FastAPI
@@ -234,9 +284,9 @@ curl http://127.0.0.1:8000/health
 ## 8. Crear otra versión y volver a una anterior
 
 ```text
-pipenv run train-iris --c 0.5
-pipenv run promote --version 2
-pipenv run predict
+pipenv run train-iris --model-name iris-classifier --c 0.5
+pipenv run promote --model-name iris-classifier --version 2
+pipenv run predict --model-name iris-classifier
 ```
 
 Compara ambas ejecuciones en MLflow. Cambiar `C` modifica la regularización; una versión más reciente no implica automáticamente una mejora. La promoción es una decisión explícita después de revisar métricas.
@@ -244,8 +294,8 @@ Compara ambas ejecuciones en MLflow. Cambiar `C` modifica la regularización; un
 Para volver a la primera versión:
 
 ```text
-pipenv run promote --version 1
-pipenv run predict
+pipenv run promote --model-name iris-classifier --version 1
+pipenv run predict --model-name iris-classifier
 ```
 
 **Reinicia la API con Ctrl+C y `pipenv run api` después de cambiar el alias.** La API resuelve el alias al iniciar y conserva esa versión en memoria para que sus respuestas sean consistentes.
@@ -255,17 +305,17 @@ pipenv run predict
 Wine es un dataset distinto: contiene medidas químicas de vinos, no flores. K-Means es un algoritmo de **clustering**, no de regresión. Agrupa observaciones similares sin aprender de `target` ni de `target_name`. La regresión logística del primer ejemplo, pese a su nombre, realiza clasificación.
 
 ```text
-pipenv run train-cluster
+pipenv run train-cluster --model-name wine-kmeans
 pipenv run promote --model-name wine-kmeans --version 1
-pipenv run predict-clusters
+pipenv run predict-clusters --model-name wine-kmeans
 ```
 
 Usa la versión que devuelva el entrenamiento. Si tienes el entorno activado con `pipenv shell`, los comandos equivalentes son:
 
 ```text
-python -m src.clustering.train_cluster
+python -m src.clustering.train_cluster --model-name wine-kmeans
 python -m src.promote --model-name wine-kmeans --version 1
-python -m src.clustering.predict
+python -m src.clustering.predict --model-name wine-kmeans
 ```
 
 Se reserva el 20 % de las filas para evaluación; StandardScaler y K-Means se ajustan únicamente con el resto. La predicción carga el pipeline completo desde MLflow y devuelve el cluster de cada fila del CSV. Los identificadores de cluster son arbitrarios: no equivalen a las clases originales ni miden calidad del vino.
@@ -273,11 +323,11 @@ Se reserva el 20 % de las filas para evaluación; StandardScaler y K-Means se aj
 Para probar otra cantidad de grupos y reutilizar una versión concreta:
 
 ```text
-pipenv run train-cluster --clusters 2
-pipenv run predict-clusters --version 2
+pipenv run train-cluster --model-name wine-kmeans --clusters 2
+pipenv run predict-clusters --model-name wine-kmeans --version 2
 ```
 
-Para promover esa versión o volver a una anterior, usa `pipenv run promote --model-name wine-kmeans --version NUMERO`. El alias de Wine es independiente del alias de Iris. Puedes predecir otro CSV con las mismas 13 entradas mediante `pipenv run predict-clusters --data ruta/nuevos_vinos.csv`; no necesita etiquetas.
+Para promover esa versión o volver a una anterior, usa `pipenv run promote --model-name wine-kmeans --version NUMERO`. El alias de Wine es independiente del alias de Iris. Puedes predecir otro CSV con las mismas 13 entradas mediante `pipenv run predict-clusters --model-name wine-kmeans --data ruta/nuevos_vinos.csv`; no necesita etiquetas.
 
 En MLflow UI abre **wine-clustering** y compara `silhouette_test`, `inertia_train` y el parámetro `clusters`. Silhouette se calcula sobre datos reservados y escalados; cuanto mayor, mejor separación. Inertia mide distancias a los centroides en entrenamiento. No compares estas métricas con la accuracy de Iris. El mínimo de silhouette es 0 y se puede ajustar con `--min-silhouette`.
 
@@ -319,11 +369,11 @@ pipenv sync --dev
 
 Para cambiar dependencias, edita `Pipfile`, ejecuta `pipenv lock` y después `pipenv sync --dev`. Conserva el lock en el repositorio.
 
-Opcionalmente copia `.env.example` a `.env`; Pipenv carga este archivo. Las variables son `MLFLOW_TRACKING_URI`, `MODEL_NAME` y `MODEL_ALIAS`. Los valores predeterminados funcionan sin configuración adicional. Si cambias la URI, la interfaz MLflow debe usar esa misma URI con `pipenv run mlflow ui --backend-store-uri <URI>`.
+Opcionalmente copia `.env.example` a `.env`; Pipenv carga este archivo. Las variables son `MLFLOW_TRACKING_URI`, `MODEL_NAME` (Iris/API), `WINE_MODEL_NAME` (Wine) y `MODEL_ALIAS`. Los valores predeterminados funcionan sin configuración adicional. Si cambias la URI, la interfaz MLflow debe usar esa misma URI con `pipenv run mlflow ui --backend-store-uri <URI>`.
 
 ## 12. Problemas frecuentes
 
-- **Alias `champion` inexistente:** primero entrena y ejecuta `pipenv run promote --version NUMERO`.
+- **Alias `champion` inexistente:** primero entrena y ejecuta `pipenv run promote --model-name iris-classifier --version NUMERO`.
 - **Modelo o versión inexistente:** revisa el número devuelto por entrenamiento y utiliza la misma base de datos.
 - **Puerto ocupado:** detén el proceso que lo usa o ejecuta Uvicorn/MLflow con otro `--port`.
 - **Error de instalación:** confirma Python 3.12, acceso a PyPI y que estás dentro de la carpeta correcta.

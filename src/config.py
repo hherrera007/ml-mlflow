@@ -10,6 +10,8 @@ import mlflow
 ROOT = Path(__file__).resolve().parents[1]
 # Una variable de entorno permite cambiar el valor sin editar el código.
 MODEL_NAME = os.getenv("MODEL_NAME", "iris-classifier")
+# Wine usa otra variable para que cambiar la API de Iris no redirija su registro.
+WINE_MODEL_NAME = os.getenv("WINE_MODEL_NAME", "wine-kmeans")
 MODEL_ALIAS = os.getenv("MODEL_ALIAS", "champion")
 FEATURES = ["sepal_length", "sepal_width", "petal_length", "petal_width"]
 # El orden debe corresponder a target=0, target=1 y target=2 en el CSV de Iris.

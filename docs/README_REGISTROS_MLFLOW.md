@@ -41,6 +41,7 @@ Un estado finalizado indica que el programa terminó correctamente. La selecció
 | Registro | Qué significa | Cómo se usa |
 |---|---|---|
 | `method` | Algoritmo de clasificación elegido | `logistic-regression`, `decision-tree`, `random-forest`, `knn` o `svm` |
+| `model_name` | Registro de modelos donde se guardará el candidato si aprueba | Se elige con `--model-name`; por defecto `iris-classifier`. No es el nombre del algoritmo. |
 | `seed` | Semilla usada al dividir los datos | Predeterminado 42. Conserva el mismo CSV y seed para comparar las mismas filas. |
 | `test_size` | Proporción reservada para evaluar | 0.2 equivale al 20 %. El resto se usa para entrenar. |
 | `min_accuracy` | Accuracy mínima para registrar una versión | Predeterminado 0.9, es decir, 90 %. No significa que el modelo haya obtenido ese resultado. |
@@ -149,6 +150,7 @@ Ejemplo: acertar 29 de las 30 flores de evaluación da accuracy aproximada de 0.
 | Registro | Tipo | Significado |
 |---|---|---|
 | `clusters` | Parámetro | Número de grupos solicitados a K-Means, por defecto 3. Se cambia con `--clusters`. |
+| `model_name` | Parámetro | Nombre elegido para el registro de Wine con `--model-name`; por defecto `wine-kmeans`. |
 | `seed` | Parámetro | Semilla de la división y del ajuste de K-Means, por defecto 42. |
 | `test_size` | Parámetro | Parte reservada para evaluación, aquí 0.2. |
 | `min_silhouette` | Parámetro | Mínimo de silueta requerido para registrar el modelo, por defecto 0. Se cambia con `--min-silhouette`. |
@@ -171,6 +173,8 @@ Wine no utiliza `target` ni `target_name` para entrenar ni para calcular silueta
 | `task=clustering` | Anotación del tipo de tarea en Wine. |
 | `quality_gate=passed` | Superó la barrera configurada: accuracy mínima en Iris o silueta mínima en Wine. |
 | `quality_gate=failed` | No superó la barrera o no fue posible calcular silueta con los grupos obtenidos. |
+| `registration_status` | En Iris, `registered` si creó una versión o `rejected` si quedó fuera por accuracy insuficiente. Un fallo técnico anterior puede no generar esta etiqueta. |
+| `registration_reason` | En Iris, motivo del rechazo por la barrera de calidad. |
 
 Si el programa falla antes de llegar a la evaluación, puede no existir la etiqueta quality_gate. Una barrera superada no equivale a ser el mejor candidato ni garantiza rendimiento real en producción.
 
@@ -182,6 +186,7 @@ MLflow también puede crear etiquetas propias para el nombre de ejecución, usua
 |---|---|
 | `data/iris.csv` o `data/wine.csv` dentro del run | Copia del CSV exacto usado para entrenar. La ruta del artefacto es distinta de la carpeta de datos del proyecto. |
 | `split.json` | En Iris, índices de las filas usadas en entrenamiento y evaluación; sirve para comprobar comparaciones. No se genera para Wine actualmente. |
+| `registration.json` | En Iris, informe con método, Run ID, métricas, estado de registro y versión; si se rechaza, contiene el motivo y `version=null`. Se genera al aprobar o rechazar por accuracy; un fallo técnico anterior puede impedir crearlo. |
 | `schema.json` | Nombres de las entradas y clases de Iris, o nombre de la salida `cluster_id` de Wine. |
 | Modelo o Logged Model | Pipeline completo con el preprocesamiento y el algoritmo ajustado. En MLflow 3 puede aparecer en una sección de modelos de la ejecución, con identificador propio. |
 | Firma o signature | Esquema de nombres y tipos de entrada y salida del modelo. |
@@ -196,7 +201,7 @@ En **Models**, cada modelo registrado tiene su propia secuencia de versiones. Ir
 
 | Campo | Qué significa |
 |---|---|
-| `model_name` | Nombre del modelo registrado. |
+| `model_name` | Nombre del modelo registrado. Se indica en entrenamiento, promoción y predicción con `--model-name`; cada nombre tiene su propio champion e historial de versiones. La API usa `MODEL_NAME`. |
 | `version` | Número de una entrega registrada; una versión mayor no implica mejor calidad. |
 | `run_id` | Ejecución que originó esa entrega. |
 | `method` | En la salida de entrenamiento Iris, algoritmo utilizado. |
@@ -211,7 +216,7 @@ En **Models**, cada modelo registrado tiene su propia secuencia de versiones. Ir
 Ejemplo inventado: versión 1 con accuracy 0.93 y versión 2 con accuracy 0.97. Entrenar y registrar la segunda **no mueve champion automáticamente**. Primero revisas sus resultados y después eliges:
 
 ```text
-pipenv run promote --version 2
+pipenv run promote --model-name iris-classifier --version 2
 ```
 
 Para Wine debes indicar el nombre del otro modelo:
