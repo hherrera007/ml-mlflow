@@ -9,6 +9,11 @@ from src.data import IRIS_CSV, WINE_CSV, WINE_FEATURES
 
 
 def prepare_data(overwrite=False):
+    """Exportar dos tablas locales para separar preparación y entrenamiento.
+
+    overwrite=False conserva los archivos existentes. True los regenera desde
+    las copias incluidas en scikit-learn, reemplazando cualquier edición local.
+    """
     # Estas funciones se usan solo para preparar los archivos, nunca al entrenar.
     # Los datos vienen con scikit-learn; no hace falta una conexión a Internet.
     for loader, path, features in [
@@ -19,9 +24,13 @@ def prepare_data(overwrite=False):
             continue
         dataset = loader(as_frame=True)
         frame = dataset.data.set_axis(features, axis=1)
+        # target contiene el código de clase; target_name facilita su lectura.
+        # Iris aprende de target, mientras que el clustering de Wine lo excluye.
         frame["target"] = dataset.target
         frame["target_name"] = [str(dataset.target_names[i]) for i in dataset.target]
         path.parent.mkdir(parents=True, exist_ok=True)
+        # Sin índice adicional: cada columna exportada corresponde a una variable
+        # o etiqueta del diccionario; UTF-8 permite texto portable entre sistemas.
         frame.to_csv(path, index=False, encoding="utf-8")
         print(f"Creado {path}: {len(frame)} filas.")
 

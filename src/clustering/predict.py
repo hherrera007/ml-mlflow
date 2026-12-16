@@ -1,3 +1,5 @@
+"""Inferencia por lotes: asignar un cluster a cada fila de un CSV de Wine."""
+
 import argparse
 import json
 
@@ -7,10 +9,16 @@ from src.predict import load_registered_model
 
 
 def predict_clusters(version=None, data_path=WINE_CSV):
-    """Reutilizar el pipeline registrado para asignar grupos a filas de un CSV."""
+    """Devolver versión y cluster_ids en el mismo orden que las filas del CSV.
+
+    El archivo debe incluir las 13 características esperadas; las etiquetas
+    originales son opcionales y se ignoran. No se ejecuta fit ni se exporta otro
+    CSV: el resultado se imprime como JSON y también se devuelve como diccionario.
+    """
     _, x = read_dataset(data_path, WINE_FEATURES)
     model, resolved = load_registered_model(version, MODEL_NAME)
     # Un cluster es un identificador arbitrario, no una clase de vino ni su calidad.
+    # predict aplica el escalado aprendido y asigna cada fila al centro más cercano.
     labels = model.predict(x)
     result = {"model_name": MODEL_NAME, "version": resolved,
               "cluster_ids": [int(label) for label in labels]}
