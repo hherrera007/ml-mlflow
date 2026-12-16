@@ -129,7 +129,7 @@ Las pruebas usan bases temporales y no crean versiones en tu registro de trabajo
 pipenv run train-iris --model-name iris-classifier --method logistic-regression
 ```
 
-El programa lee el CSV, reserva el 20 % para evaluar, entrena con el resto, registra métricas y guarda el pipeline. Si supera la accuracy mínima de 0.90, registra una versión de `iris-classifier`.
+El programa lee el CSV, reserva el 20 % para evaluar, entrena con el resto, registra métricas y guarda el pipeline. Si iguala o supera la accuracy mínima actual de 0.91, registra una versión de `iris-classifier`. Puedes configurar otro mínimo con `--min-accuracy`; no todos los métodos tienen por qué aprobar.
 
 Anota el número `version` de la salida. En un registro vacío será 1, pero si ya hiciste entrenamientos puede ser otro. Una ejecución fallida no garantiza la creación de una versión.
 
@@ -239,9 +239,33 @@ pipenv run train-cluster --model-name wine-kmeans --clusters 5
 
 En MLflow UI abre **wine-clustering** y compara `clusters`, `silhouette_test` e `inertia_train`. No compares silueta con la accuracy de Iris. Los números de cluster son etiquetas arbitrarias, no las clases originales del vino.
 
+### Procesar un lote y obtener un CSV nuevo
+
+El archivo `data/wine/nuevos_vinos.csv` contiene cinco muestras de demostración tomadas del dataset original, sin etiquetas. Con un champion de Wine seleccionado:
+
+```text
+pipenv run predict-clusters --model-name wine-kmeans --data data/wine/nuevos_vinos.csv
+```
+
+Cada ejecución crea un archivo como `outputs/wine/nuevos_vinos_predictions_20261216T153012_123456Z.csv`. Conserva todas las columnas y el orden de las filas del archivo de entrada, y añade **cluster_id**. La fecha y hora UTC con microsegundos distinguen las ejecuciones. La consola devuelve su ruta exacta en `output_csv`, junto con el nombre y la versión del modelo y el número de filas `rows`.
+
+Para un archivo propio, cambia `--data` por su ruta; debe incluir las 13 variables de Wine, pero puede tener columnas adicionales que se conservarán. Las clases originales no se usan para predecir. Sin `--data` se procesa Wine completo. Es una operación batch manual: no crea una planificación ni registra métricas de inferencia en MLflow.
+
+Para una ruta exacta distinta, añade `--output outputs/wine/mi_lote.csv`. Esa ruta debe ser nueva: no se sobrescribe si ya existe. Se rechaza también una entrada que ya contenga `cluster_id`. Los resultados de `outputs/` están excluidos de Git y el reinicio del historial los conserva.
+
+### Abrir el formulario HTML de Iris
+
+Con la API de Iris iniciada, abre otra terminal de la raíz y ejecuta:
+
+```text
+pipenv run python frontend/server.py
+```
+
+Abre <http://127.0.0.1:8080>. La pantalla muestra la respuesta de la API sin entrenar ni cambiar champion. Necesita su servidor local y la API encendidos. No se abre con doble clic ni sirve las predicciones de Wine. Para detalles, consulta la [guía de la interfaz](../frontend/README.md).
+
 ## 9. Borrar los modelos locales y empezar de nuevo
 
-Este reinicio elimina **todos los experimentos, métricas, versiones y alias de la base local**, junto con sus archivos de modelos. Conserva el código, los CSV, sus diccionarios, el Pipfile, el lock y `.venv`. Si quieres conservar algún entrenamiento, guarda antes una copia de `mlflow.db` y `artifacts/` juntos, con los procesos detenidos.
+Este reinicio elimina **todos los experimentos, métricas, versiones y alias de la base local**, junto con sus archivos de modelos. Conserva el código, los CSV, sus diccionarios, el Pipfile, el lock, `.venv` y los resultados batch de `outputs/`. Si quieres conservar algún entrenamiento, guarda antes una copia de `mlflow.db` y `artifacts/` juntos, con los procesos detenidos.
 
 Los comandos siguientes corresponden a la configuración local predeterminada: SQLite en `mlflow.db` y archivos en `artifacts/`. Si cambiaste `MLFLOW_TRACKING_URI`, la ubicación de artefactos o usas un servidor remoto, identifica primero esas ubicaciones: este borrado local puede no reiniciar el registro que estás utilizando.
 

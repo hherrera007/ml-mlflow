@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from datetime import datetime, timezone
 
 from src.clustering.train_cluster import MODEL_NAME
 from src.config import ROOT
@@ -16,7 +17,7 @@ def predict_clusters(version=None, data_path=WINE_CSV, model_name=MODEL_NAME, ou
     El archivo debe incluir las 13 características esperadas; las etiquetas
     originales son opcionales y no entran al modelo. El archivo de salida conserva
     todas las columnas originales y añade cluster_id. No se ejecuta fit.
-    La salida predeterminada vive en outputs/wine y se numera si ya existe.
+    La salida predeterminada vive en outputs/wine con fecha/hora UTC única.
     """
     frame, x = read_dataset(data_path, WINE_FEATURES)
     if "cluster_id" in frame.columns:
@@ -24,11 +25,8 @@ def predict_clusters(version=None, data_path=WINE_CSV, model_name=MODEL_NAME, ou
     if output_path is None:
         directory = ROOT / "outputs" / "wine"
         stem = Path(data_path).stem
-        destination = directory / f"{stem}_predictions.csv"
-        suffix = 2
-        while destination.exists():
-            destination = directory / f"{stem}_predictions_{suffix}.csv"
-            suffix += 1
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+        destination = directory / f"{stem}_predictions_{timestamp}.csv"
     else:
         destination = Path(output_path).resolve()
     if destination.resolve() == Path(data_path).resolve():

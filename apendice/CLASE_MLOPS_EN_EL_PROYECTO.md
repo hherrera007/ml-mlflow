@@ -36,7 +36,7 @@ La API atiende Iris. Wine se reutiliza por un comando que procesa CSV. Ambos se 
 | Aplicar barrera | Etiqueta `quality_gate` | Aprobación o rechazo según el mínimo. |
 | Crear una versión | `mlflow.register_model` | Versión en `iris-classifier` o `wine-kmeans`. |
 | Seleccionar o volver atrás | `promote.py` | Alias `champion` apuntando a la versión elegida. |
-| Reutilizar | `predict.py` y `clustering/predict.py` | Predicción cargando una versión registrada. |
+| Reutilizar | `supervised/predict.py` y `clustering/predict.py`, con carga común en `registry.py` | Predicción cargando una versión registrada. |
 | Servir Iris | `api.py` | `/predict` devuelve especie y versión. |
 | Verificar el flujo | `test_pipeline.py` | Pruebas de registro, carga, API y barreras de calidad. |
 
@@ -72,7 +72,7 @@ El cargador de entrenamiento lee el CSV local. Las funciones integradas de sciki
 
 ### Paso 2. Separar estudio y examen
 
-Abre `train_iris.py` y busca `train_test_split`. Muestra `test_size=0.2`, `random_state=seed` y `stratify=data["target"]`.
+Abre `src/supervised/train_iris.py` y busca `train_test_split`. Muestra `test_size=0.2`, `random_state=seed` y `stratify=data["target"]`.
 
 **Explicación:** “El 80 % sirve para aprender y el 20 % queda reservado para examinar. La estratificación conserva aproximadamente la proporción de especies”.
 
@@ -102,7 +102,7 @@ Abre <http://127.0.0.1:5000> y entra a **Experiments → iris-training**.
 
 **Explicación:** “La accuracy indica qué proporción del examen acertó. F1 macro da el mismo peso a cada especie. MLflow guarda tanto las instrucciones como los resultados”.
 
-Pide localizar `method`, `seed`, `min_accuracy`, `accuracy`, `f1_macro`, `dataset_sha256`, `quality_gate`, el CSV y `split.json`. El mínimo predeterminado es 0.90.
+Pide localizar `method`, `seed`, `min_accuracy`, `accuracy`, `f1_macro`, `dataset_sha256`, `quality_gate`, el CSV y `split.json`. El mínimo predeterminado actual es 0.91.
 
 **Pregunta:** ¿min_accuracy es el resultado obtenido? **Respuesta:** no; es el mínimo configurado. El resultado está en accuracy.
 
@@ -227,7 +227,7 @@ pipenv run predict-clusters --model-name wine-kmeans
 
 **Explicación:** “Cada número de salida identifica un grupo. Cluster 0 no equivale a clase original 0. El significado de los números puede cambiar entre entrenamientos”.
 
-El comando predice todas las filas del CSV indicado, incluyendo por defecto el archivo Wine completo. Esa salida ilustra reutilización; no sustituye la evaluación reservada que se registró al entrenar. También admite un CSV nuevo con las mismas entradas mediante `--data`.
+El comando predice todas las filas del CSV indicado, incluyendo por defecto el archivo Wine completo, y exporta un archivo nuevo en outputs/wine con fecha/hora UTC. Conserva las columnas originales y añade cluster_id. Esa salida ilustra reutilización; no sustituye la evaluación reservada que se registró al entrenar. También admite un CSV nuevo con las mismas entradas mediante `--data`.
 
 ## 4. Qué partes del ciclo de producción demuestra el proyecto
 

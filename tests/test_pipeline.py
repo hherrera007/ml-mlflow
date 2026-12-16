@@ -125,7 +125,9 @@ def test_iris_methods(tmp_path, monkeypatch, method):
     monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{(tmp_path / 'methods.db').as_posix()}")
     monkeypatch.setattr("src.supervised.train_iris.ROOT", tmp_path)
     model_name = f"iris-{method}"
-    result = train(method=method, model_name=model_name)
+    # Esta prueba verifica guardar/cargar cada método, no que todos superen
+    # la barrera operativa actual del 91 %. Los rechazos se prueban por separado.
+    result = train(method=method, model_name=model_name, min_accuracy=0.0)
     assert result["model_name"] == model_name
     client = MlflowClient()
     run = client.get_run(result["run_id"])

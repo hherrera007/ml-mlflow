@@ -30,6 +30,8 @@ La columna original `od280/od315_of_diluted_wines` se renombra a `od280_od315` a
 
 `cluster_id` es un entero entre 0 y `clusters - 1` que identifica el grupo asignado por K-Means. No es una columna de entrada del CSV. Sus números son arbitrarios y pueden cambiar entre entrenamientos: **cluster 0 no equivale a target 0**, ni representa una puntuación de calidad.
 
+El comando batch conserva todas las columnas originales y añade `cluster_id` a un CSV nuevo en `outputs/wine/`. Su nombre incorpora fecha y hora UTC con microsegundos, por lo que se distingue de los resultados anteriores. Las etiquetas target y target_name, si existen en la entrada, se copian a la salida solo como referencia; no se utilizan para agrupar. El orden y la cantidad de filas se conservan. Los tipos se interpretan al leer y se vuelven a escribir como CSV: no se promete conservar el formato textual de cada número byte a byte.
+
 Se registra `silhouette_test` sobre la partición reservada y escalada (entre -1 y 1; valores mayores indican grupos más separados) y `inertia_train` (suma de distancias cuadradas a centroides en entrenamiento). Estas métricas no son accuracy y no deben compararse con las del clasificador Iris. El mínimo de silhouette de 0 es una barrera didáctica, no un criterio suficiente de despliegue real.
 
 Procedencia: dataset Wine Recognition de UCI, distribuido con scikit-learn y exportado por `python -m src.prepare_data`. [Descripción oficial](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_wine.html), [atributos y procedencia](https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/datasets/descr/wine_data.rst). El entrenamiento guarda el CSV y su SHA-256 en MLflow.

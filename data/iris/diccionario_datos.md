@@ -1,5 +1,7 @@
 # Diccionario de datos: Iris
 
+El entrenamiento y la predicción supervisados se organizan en `src/supervised/`. Se ejecutan con los mismos atajos `pipenv run train-iris` y `pipenv run predict`; `--model-name` identifica el registro elegido. La API de Iris sigue disponible mediante `pipenv run api` y la interfaz HTML funciona en un proceso separado.
+
 Archivo: `iris.csv`. Una fila representa una flor. Contiene 150 filas, cuatro variables de entrada y dos columnas de etiqueta. CSV UTF-8, separador coma y punto decimal; sin índice exportado ni valores nulos en la copia original.
 
 | Columna | Tipo en CSV | Descripción / unidad | Uso |

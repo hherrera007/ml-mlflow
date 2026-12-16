@@ -44,7 +44,7 @@ Un estado finalizado indica que el programa terminó correctamente. La selecció
 | `model_name` | Registro de modelos donde se guardará el candidato si aprueba | Se elige con `--model-name`; por defecto `iris-classifier`. No es el nombre del algoritmo. |
 | `seed` | Semilla usada al dividir los datos | Predeterminado 42. Conserva el mismo CSV y seed para comparar las mismas filas. |
 | `test_size` | Proporción reservada para evaluar | 0.2 equivale al 20 %. El resto se usa para entrenar. |
-| `min_accuracy` | Accuracy mínima para registrar una versión | Predeterminado 0.9, es decir, 90 %. No significa que el modelo haya obtenido ese resultado. |
+| `min_accuracy` | Accuracy mínima para registrar una versión | Predeterminado actual 0.91, es decir, 91 %. Se cambia con --min-accuracy. No significa que el modelo haya obtenido ese resultado. |
 | `random_state` | Semilla interna del algoritmo, cuando existe | Se configura con el mismo valor de seed. KNN no tiene este parámetro. |
 
 La división de Iris es estratificada: intenta conservar las proporciones de especies en ambas particiones. Cada run incluye `split.json` con los índices de las filas utilizadas.
@@ -211,6 +211,8 @@ En **Models**, cada modelo registrado tiene su propia secuencia de versiones. Ir
 | `model_version` | En la API Iris, versión que produjo la respuesta. |
 | `predictions` | En el comando de predicción Iris, lista de especies predichas. |
 | `cluster_ids` | En la predicción Wine, grupo asignado a cada fila del CSV, en el mismo orden. |
+| `output_csv` | Ruta absoluta del archivo batch nuevo de Wine, con todas las columnas originales y cluster_id. Por defecto vive en outputs/wine y su nombre incluye fecha/hora UTC con microsegundos. No es un artefacto registrado en MLflow. |
+| `rows` | Cantidad de filas procesadas y exportadas en el lote de Wine. |
 | `status=ok` en `/health` | La API arrancó y cargó el modelo; no es una evaluación de su calidad predictiva. |
 
 Ejemplo inventado: versión 1 con accuracy 0.93 y versión 2 con accuracy 0.97. Entrenar y registrar la segunda **no mueve champion automáticamente**. Primero revisas sus resultados y después eliges:
@@ -230,6 +232,8 @@ Usa los números reales que veas en tu registro. La API Iris carga el alias al a
 ## 10. Dónde se guarda todo y cómo revisarlo
 
 Con la configuración local predeterminada, `mlflow.db` guarda los registros y métricas, y `artifacts/` guarda archivos y modelos. SQLite es una base de datos contenida en un archivo: no es un CSV que debas abrir o editar a mano. Conserva ambos para mantener el historial y reutilizar modelos. Si configuras otra URI, la ubicación puede cambiar.
+
+Los resultados batch se guardan por separado en `outputs/wine/`: no se suben a Git ni se eliminan al reiniciar el historial. Una predicción Wine exporta `cluster_id` junto con todas las columnas originales, pero no crea un nuevo run ni mide por sí sola la calidad real del agrupamiento.
 
 ```text
 pipenv run ui

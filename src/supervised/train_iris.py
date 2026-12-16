@@ -178,7 +178,7 @@ def train(c=1.0, seed=42, min_accuracy=0.91, data_path=IRIS_CSV, method="logisti
         return result
 
 
-def train_all(c=1.0, seed=42, min_accuracy=0.9, data_path=IRIS_CSV, model_name=MODEL_NAME):
+def train_all(c=1.0, seed=42, min_accuracy=0.91, data_path=IRIS_CSV, model_name=MODEL_NAME):
     """Intentar los cinco métodos y continuar ante rechazos o errores individuales.
 
     Un rechazo indica que se evaluó y no alcanzó el mínimo. Un error significa
